@@ -540,7 +540,24 @@ ponctuels sur l'auth ; budgets de build.
 - L'onglet Compte ouvre le panneau du compte vers le haut ; le pied de page, le bandeau de
   commande de `/commander` et les toasts passent au-dessus de la barre.
 
+**Fait (performance de l'accueil, 2026-11-28) :** Lighthouse mobile, mesuré en local sur nginx
+sans API : de 35 à 63 % avant, à 73 à 79 % après (LCP de 5,6–6,6 s à 3,9–4,5 s, TBT de 620 à
+230 ms, CLS de 1 à 0,01).
+- Héros visible dès le premier rendu : plus de masquage jusqu'à l'arrivée de la police. Premier
+  plat et Poppins 700 préchargés dans `index.html`. Images ImageKit redimensionnées
+  (`tr=w-…,c-at_max`). Plats et ingrédients des autres diapositives demandés une fois la page au
+  repos.
+- Reprise de session non bloquante : les gardes attendent la fin de la reprise, et les appels
+  `/api/` sont retenus le temps qu'elle aboutisse.
+- SignalR démarré au repos sur les pages publiques d'entrée (accueil, carte, fiches).
+- Pied de page de la coquille affiché après la première navigation (il était repoussé par le
+  héros : CLS de 1).
+- Écarté : découper le CSS global (gain d'environ 4 kB compressés).
+
 **Reste :**
+- Performance : environ 3 s de délai de rendu du LCP restent dus au rendu 100 % client
+  (`main` de 99 kB compressés) ; prochaine piste : prérendu de l'accueil (`@angular/ssr`,
+  `outputMode: static`).
 - `strict` + `strictTemplates` dans `tsconfig.json`, ESLint.
 - Playwright : parcours auth, saisie carte, comptoir, KDS, commande client ; axe dans chaque
   parcours.
