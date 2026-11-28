@@ -81,6 +81,28 @@ public class ProductService(MainContext db, CatalogImageService images, CatalogC
         return await GetAsync(id);
     }
 
+    /// <summary>Guide allergènes (US-E02-8) : enregistre les lignes reçues en une fois.</summary>
+    public async Task<List<ProductDetails>> UpdateAllergensAsync(AllergenGuideUpdate dto)
+    {
+        var ids = dto.Products.Select(p => p.ProductId).ToList();
+        var products = await db.Products.Where(p => ids.Contains(p.Id) && p.ArchivedAt == null).ToDictionaryAsync(p => p.Id);
+        if (products.Count != ids.Count)
+            throw new BusinessRuleException("Un produit du guide allergènes est introuvable ou archivé.");
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var row in dto.Products)
+        {
+            var product = products[row.ProductId];
+            product.Allergens = row.Allergens.Distinct().Order().ToList();
+            product.AllergensUpdatedAt = now;
+            product.UpdatedAt = now;
+        }
+
+        await db.SaveChangesAsync();
+        await changes.CatalogChangedAsync();
+        return await ListAsync(null, false);
+    }
+
     /// <summary>Jamais supprimé (des commandes y pointent) ; retiré des menus qui le proposaient.</summary>
     public async Task ArchiveAsync(Guid id)
     {
@@ -252,6 +274,8 @@ public class ProductService(MainContext db, CatalogImageService images, CatalogC
             IsActive = p.IsActive,
             IsAvailable = p.IsAvailable,
             IsArchived = p.ArchivedAt != null,
+            Allergens = p.Allergens.Distinct().Order().ToList(),
+            AllergensUpdatedAt = p.AllergensUpdatedAt,
             Composition = new CompositionDetails
             {
                 Ingredients = p.Ingredients

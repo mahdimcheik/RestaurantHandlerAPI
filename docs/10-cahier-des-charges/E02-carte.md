@@ -121,14 +121,22 @@ modifications avant le service.
 
 En tant que client, je veux connaître les allergènes d'un produit afin de commander sans risque.
 
-**Priorité :** V2
-**État :** Absente
+**Priorité :** V1 (avancée de V2, risque R3)
+**État :** Faite (2026-11-28)
 
 **Critères d'acceptation**
-- Les 14 allergènes réglementaires sont rattachés aux ingrédients et remontent au produit
-  (composition + remplacements + choix d'options).
-- En V1, l'information est assurée hors application (affichage en salle) — cf.
-  [conformité](../20-regles-metier/04-conformite-legale.md).
+- Guide allergènes au back-office (`/gestion/allergenes`) : une grille produits × 14 allergènes
+  réglementaires (annexe II du règlement INCO), groupée par catégorie, où le Manager coche ce
+  que **contient** chaque produit, **toutes ses options proposées comprises** (pains, sauces,
+  suppléments, remplacements). Les traces (contamination croisée) ne sont pas gérées.
+- Saisie **par produit**, pas par ingrédient : un produit porte sa propre liste
+  (`Product.Allergens`). Un produit jamais enregistré est « non renseigné »
+  (`AllergensUpdatedAt` nul), distinct d'une liste vide (« aucun allergène réglementaire »).
+- `PUT /manage/products/allergens` enregistre plusieurs lignes en une fois (Manager) ;
+  `GET /menu` expose `allergens` et `allergensKnown` pour chaque produit.
+- Affichage client : fiche produit, cartes de `/carte` et `/commander`, choix des menus, et page
+  `/allergenes` (tableau complet par rubrique, puis menus choix par choix). Non renseigné =
+  « À demander au restaurant ». Toujours en toutes lettres, jamais par la couleur seule.
 
 ### US-E02-9 — Définir les groupes d'options et les proposer sur les produits
 

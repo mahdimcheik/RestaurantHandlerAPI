@@ -422,6 +422,12 @@ clair et sombre.
   « Prête »), cloche avec non-lues et dernières notifications dans `shared/ui/site-topbar`, état
   dans `shared/services/notification-center.service.ts` (relu à chaque resynchronisation).
   Notifications natives (Web Push, US-E08-4) à brancher ensuite sur les mêmes notifications.
+- Guide allergènes (US-E02-8, 2026-11-28) : grille produits × 14 allergènes au back-office
+  `/gestion/allergenes` (`features/menu-admin/pages/allergen-guide-page`, brouillon puis un seul
+  enregistrement, « Aucun » par ligne, badge « Non renseigné ») ; référentiel et libellés dans
+  `shared/allergens.ts` ; mention `shared/ui/allergen-list` sur la fiche produit, les cartes et
+  le dialogue d'information ; allergènes sous chaque choix de menu (`shared/ordering/menu-slots`) ;
+  page `/allergenes` refaite en tableau par rubrique (`features/legal/pages/allergen-page`).
 - Pages `/cgv`, `/confidentialite`, `/mentions-legales`, `/allergenes` (`features/legal`) :
   identité du vendeur lue sur `/restaurant/info`, rubriques non rédigées signalées « À
   rédiger » et bandeau « texte en cours de rédaction » ; lien « Informations allergènes
@@ -519,7 +525,7 @@ profiter). Reste : poids des images de `/commander` mesuré dans le navigateur a
 - Acceptation par le Manager puis cuisine jusqu'à « Prête » vue côté client ; parcours 1 avec
   SumUp en sandbox (clés et URL publique de l'API pour la notification) ; menus (aucun en base
   de dev) ; rendu 360 px et axe sur toutes les pages client.
-- Textes des CGV et document des allergènes à rédiger ; politique de confidentialité et mentions
+- Textes des CGV à rédiger, guide allergènes à remplir pour chaque produit ; politique de confidentialité et mentions
   légales génériques à faire relire (RGPD) ; `shared/site-details.ts` à remplir (questions 6 et
   8) ; identité visuelle et
   icônes définitives (question 14).
@@ -573,6 +579,6 @@ sans API : de 35 à 63 % avant, à 73 à 79 % après (LCP de 5,6–6,6 s à 3,9�
 ## V2 — côté écran
 
 Voir la [liste V2](01-feuille-de-route.md#v2--après-louverture) ; touchent le front :
-allergènes dans la carte (US-E02-8), prévisualisation de la carte (US-E02-7), notification
+prévisualisation de la carte (US-E02-7), notification
 « c'est prêt » (US-E08-4), vue cuisine agrégée (US-E07-4), recommande (US-E04-7), comparaison
 de périodes (US-E09-4).

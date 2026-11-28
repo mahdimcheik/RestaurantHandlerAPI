@@ -11,6 +11,28 @@ public enum ProductKind
     Dessert,
 }
 
+/// <summary>
+/// Les 14 allergènes à déclarer (règlement UE 1169/2011, annexe II). « Contient » seulement :
+/// les traces (contamination croisée) ne sont pas gérées.
+/// </summary>
+public enum Allergen
+{
+    Gluten,
+    Crustaceans,
+    Eggs,
+    Fish,
+    Peanuts,
+    Soy,
+    Milk,
+    Nuts,
+    Celery,
+    Mustard,
+    Sesame,
+    Sulphites,
+    Lupin,
+    Molluscs,
+}
+
 /// <summary>Catégorie d'affichage de la carte (Burgers, Pizzas, Boissons chaudes…).</summary>
 public class Category : BaseModel
 {
@@ -59,6 +81,12 @@ public class Product : BaseModel
 
     /// <summary>Faux = rupture déclarée sur le produit lui-même, distincte de <see cref="IsActive"/>.</summary>
     public bool IsAvailable { get; set; } = true;
+
+    /// <summary>Allergènes cochés dans le guide, options proposées comprises (US-E02-8).</summary>
+    public List<Allergen> Allergens { get; set; } = [];
+
+    /// <summary>Nul = guide pas encore renseigné pour ce produit, à distinguer d'une liste vide.</summary>
+    public DateTimeOffset? AllergensUpdatedAt { get; set; }
 
     public ICollection<ProductIngredient> Ingredients { get; set; } = new List<ProductIngredient>();
     public ICollection<ProductOptionGroup> OptionGroups { get; set; } = new List<ProductOptionGroup>();
