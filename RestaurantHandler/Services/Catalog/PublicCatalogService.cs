@@ -95,6 +95,8 @@ public class PublicCatalogService(MainContext db, HybridCache cache, CatalogImag
             Kind = p.Kind,
             PriceCents = p.PriceCents,
             IsAvailable = availability.IsOrderable,
+            Allergens = p.AllergensUpdatedAt == null ? [] : p.Allergens.Distinct().Order().ToList(),
+            AllergensKnown = p.AllergensUpdatedAt != null,
             Ingredients = p.Ingredients
                 .Where(pi => pi.Ingredient is { ArchivedAt: null })
                 .OrderBy(pi => pi.Ingredient!.Name)

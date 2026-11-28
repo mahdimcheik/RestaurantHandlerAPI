@@ -26,6 +26,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(p => p.Kind).HasConversion<string>().HasMaxLength(16);
         builder.Property(p => p.VatRate).HasPrecision(5, 2);
+        builder.PrimitiveCollection(p => p.Allergens).ElementType().HasConversion<string>();
         builder.HasIndex(p => new { p.CategoryId, p.Position });
 
         builder

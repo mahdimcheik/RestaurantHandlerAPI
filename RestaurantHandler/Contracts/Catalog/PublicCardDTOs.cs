@@ -46,6 +46,12 @@ public class PublicProduct
     /// <summary>Faux = grisé et non ajoutable.</summary>
     [Required] public bool IsAvailable { get; set; }
 
+    /// <summary>Allergènes réglementaires présents, options proposées comprises, dans l'ordre de l'annexe II.</summary>
+    [Required] public List<Allergen> Allergens { get; set; } = [];
+
+    /// <summary>Faux = guide pas encore renseigné : la liste vide ne veut alors rien dire.</summary>
+    [Required] public bool AllergensKnown { get; set; }
+
     [Required] public List<PublicIngredient> Ingredients { get; set; } = [];
 
     /// <summary>Choix à faire avant l'ajout au panier (pain, sauces, taille), dans l'ordre d'affichage.</summary>

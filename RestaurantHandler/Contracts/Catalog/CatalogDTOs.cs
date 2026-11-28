@@ -84,8 +84,35 @@ public class ProductDetails
     [Required] public bool IsActive { get; set; }
     [Required] public bool IsAvailable { get; set; }
     [Required] public bool IsArchived { get; set; }
+    [Required] public List<Allergen> Allergens { get; set; } = [];
+
+    /// <summary>Nul = guide allergènes pas encore renseigné pour ce produit.</summary>
+    public DateTimeOffset? AllergensUpdatedAt { get; set; }
+
     [Required] public CompositionDetails Composition { get; set; } = new();
     [Required] public List<OptionGroupDetails> OptionGroups { get; set; } = [];
+}
+
+/// <summary>Lignes du guide allergènes à enregistrer ; les produits absents ne changent pas.</summary>
+public class AllergenGuideUpdate : IValidatableObject
+{
+    [Required] public List<ProductAllergensWrite> Products { get; set; } = [];
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Products.Count == 0)
+            yield return new ValidationResult("Aucun produit à enregistrer.", [nameof(Products)]);
+        if (Products.Select(p => p.ProductId).Distinct().Count() != Products.Count)
+            yield return new ValidationResult("Un produit apparaît deux fois.", [nameof(Products)]);
+    }
+}
+
+public class ProductAllergensWrite
+{
+    [Required] public Guid ProductId { get; set; }
+
+    /// <summary>Allergènes présents ; liste vide = aucun allergène réglementaire.</summary>
+    [Required] public List<Allergen> Allergens { get; set; } = [];
 }
 
 // ---------- Ingrédients ----------

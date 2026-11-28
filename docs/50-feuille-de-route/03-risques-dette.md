@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | R1 | **Délai** : 3 mois en solo pour back + front + mise en service | élevée | ouverture repoussée | jalons à critère de sortie ; V2 assumée ; ouverture progressive (click & collect sur un service calme d'abord) ; couper US-E09-3 et les créneaux programmés en dernier recours |
 | R2 | **Légal caisse** : des paiements en ligne SumUp hors caisse certifiée ne suffisent pas | moyenne | amende, remise en cause du périmètre | jalon G0 avec l'expert-comptable avant la fin de J2 |
-| R3 | **Allergènes en ligne** non intégrés | moyenne | non-conformité INCO | document lié depuis la carte dès J4 ; intégration V2 avancée si G0 l'exige |
+| R3 | **Allergènes en ligne** non intégrés | moyenne | non-conformité INCO | **réduit le 2026-11-28** : guide allergènes par produit intégré (US-E02-8) ; reste à le remplir pour chaque produit et à faire valider (question 8) |
 | R4 | ~~**Double saisie** comptoir (app + caisse tierce)~~ | — | — | **clos le 2026-11-26** : plus de comptoir dans l'app ([ADR-0013](../40-decisions/ADR-0013-paiement-en-ligne-seul.md)) |
 | R5 | **SumUp** : API en ligne moins documentée / notifications différentes de l'attendu | moyenne | retard J3 | prototype sandbox dès J1 (½ journée) pour lever l'inconnue tôt |
 | R6 | **PWA sur iOS** : limites (push seulement si installée, mise en veille des connexions temps réel) | élevée | suivi client figé | resynchronisation REST à chaque retour au premier plan ; push en V2 |

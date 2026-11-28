@@ -213,7 +213,7 @@ Par ordre de valeur estimée (à reprioriser après un mois d'exploitation) :
 
 1. Imprimante de bons de cuisine ePOS/WebPRNT (la caisse maison NF525 n'a plus d'objet tant
    que l'application n'encaisse rien sur place, ADR-0013).
-2. Allergènes dans la carte (US-E02-8).
+2. ~~Allergènes dans la carte (US-E02-8)~~ : avancé en V1 le 2026-11-28 (guide par produit).
 3. Notification push « c'est prêt » (US-E08-4).
 4. Rôle équipier distinct du gérant.
 5. Vue cuisine agrégée (US-E07-4), délai ASAP calculé selon la charge.

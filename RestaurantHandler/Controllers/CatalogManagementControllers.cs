@@ -79,6 +79,11 @@ public class ProductsController(ProductService products) : ControllerBase
         [FromBody] ReorderRequest dto
     ) => Success(await products.ReorderAsync(categoryId, dto));
 
+    /// <summary>Guide allergènes (US-E02-8) : allergènes cochés pour chaque produit envoyé.</summary>
+    [HttpPut("allergens")]
+    public async Task<ActionResult<Response<List<ProductDetails>>>> UpdateAllergens([FromBody] AllergenGuideUpdate dto) =>
+        Success(await products.UpdateAllergensAsync(dto));
+
     /// <summary>Rupture du produit lui-même (US-E03-4).</summary>
     [HttpPut("{id:guid}/availability")]
     public async Task<ActionResult<Response<ProductDetails>>> SetAvailability(Guid id, [FromBody] AvailabilityUpdate dto) =>

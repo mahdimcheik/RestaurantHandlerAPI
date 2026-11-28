@@ -59,12 +59,16 @@ menu ; une ventilation par composant pourrait être nécessaire.
 
 L'information sur les **14 allergènes** est **obligatoire** pour les denrées non
 préemballées, y compris en vente à distance où elle doit être disponible **avant** l'achat.
-En V1, l'application ne gère pas les allergènes ([US-E02-8](../10-cahier-des-charges/E02-carte.md#us-e02-8--afficher-les-allergènes) en V2) :
+Depuis le 2026-11-28, l'application porte un **guide allergènes par produit**
+([US-E02-8](../10-cahier-des-charges/E02-carte.md#us-e02-8--afficher-les-allergènes)) :
 
-- sur place : affichage ou classeur à disposition ;
-- en ligne : **à minima** un lien vers un document des allergènes depuis la carte et une
-  mention « informations allergènes disponibles » — **à valider**, car c'est un risque de
-  non-conformité pour la vente en ligne.
+- en ligne : allergènes affichés avant l'achat sur chaque fiche produit, carte et choix de menu,
+  et tableau complet sur `/allergenes` ; un produit non renseigné invite à demander au restaurant ;
+- sur place : affichage ou classeur à disposition (le tableau de `/allergenes` peut être imprimé) ;
+- le Manager reste **responsable de l'exactitude** du guide : il coche pour chaque produit les
+  allergènes de toutes les options proposées, et le met à jour à chaque changement de recette ou
+  de fournisseur. Les traces ne sont pas gérées ; la page invite à prévenir le restaurant en cas
+  d'allergie sévère. Suffisance de ce dispositif : **à valider** (question ouverte 8).
 
 ## 5. Données personnelles (RGPD)
 
