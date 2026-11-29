@@ -280,13 +280,13 @@ public class OptionGroupDetails
     [Required] public string Label { get; set; } = string.Empty;
     public string? ImageUrl { get; set; }
 
-    /// <summary>Place dans le produit (détail d'un produit) ; 0 hors d'un produit.</summary>
+    /// <summary>Place dans le produit ou le menu (leur détail) ; 0 ailleurs.</summary>
     [Required] public int Position { get; set; }
     [Required] public int MinChoices { get; set; }
     [Required] public int MaxChoices { get; set; }
     [Required] public int MaxPerChoice { get; set; }
 
-    /// <summary>Bornes redéfinies par le produit (détail d'un produit) ; nul = celles du groupe.</summary>
+    /// <summary>Bornes redéfinies par le produit ou le menu (leur détail) ; nul = celles du groupe.</summary>
     public OptionGroupRules? ProductRules { get; set; }
 
     [Required] public List<OptionChoiceDetails> Choices { get; set; } = [];
@@ -294,6 +294,9 @@ public class OptionGroupDetails
 
     /// <summary>Produits non archivés qui proposent ce groupe ; 0 dans le détail d'un produit.</summary>
     [Required] public int ProductCount { get; set; }
+
+    /// <summary>Menus non archivés qui proposent ce groupe ; 0 dans le détail d'un produit ou d'un menu.</summary>
+    [Required] public int MenuCount { get; set; }
 }
 
 public class OptionChoiceDetails
@@ -384,6 +387,9 @@ public class MenuDetails
     [Required] public bool IsActive { get; set; }
     [Required] public bool IsArchived { get; set; }
     [Required] public List<MenuSlotDetails> Slots { get; set; } = [];
+
+    /// <summary>Suppléments et options du menu entier, dans l'ordre d'affichage.</summary>
+    [Required] public List<OptionGroupDetails> OptionGroups { get; set; } = [];
 }
 
 public class MenuSlotDetails

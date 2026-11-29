@@ -268,6 +268,55 @@ public class CartPolicyTests
             new CartMenuChoice(_c.BoissonSlot.Id, _c.Cola.Id, []))).IsValid);
     }
 
+    private CartLine MenuWithExtras(int qty, params CartOptionChoice[] extras) =>
+        MenuLine(qty,
+            new CartMenuChoice(_c.PlatSlot.Id, _c.Classic.Id, []),
+            new CartMenuChoice(_c.BoissonSlot.Id, _c.Cola.Id, [])) with { OptionChoices = extras };
+
+    [Fact]
+    public void Menu_supplements_du_menu_factures_apres_les_produits()
+    {
+        var frites = _c.ChoiceOf(_c.SupplementsGroup, "Frites");
+        var sauce = _c.ChoiceOf(_c.SupplementsGroup, "Sauce blanche");
+
+        var cart = Price(MenuWithExtras(2, new CartOptionChoice(sauce.Id), new CartOptionChoice(frites.Id)));
+
+        Assert.True(cart.IsValid);
+        // (1290 + 150 + 50) × 2
+        Assert.Equal(2980, cart.TotalCents);
+        var menu = cart.Items.Single();
+        Assert.Equal(["Suppléments : Frites", "Suppléments : Sauce blanche"], menu.Modifications.Select(m => m.LabelSnapshot));
+        Assert.All(menu.Modifications, m => Assert.Equal(ModificationType.Choice, m.Type));
+        Assert.Equal(2, menu.Children.Count);
+    }
+
+    [Fact]
+    public void Menu_sans_supplement_reste_valide_si_le_groupe_est_facultatif() =>
+        Assert.True(Price(MenuWithExtras(1)).IsValid);
+
+    [Fact]
+    public void Menu_supplement_hors_bornes_inconnu_ou_en_rupture_refuse()
+    {
+        var frites = _c.ChoiceOf(_c.SupplementsGroup, "Frites");
+        var sauce = _c.ChoiceOf(_c.SupplementsGroup, "Sauce blanche");
+
+        Assert.Contains(Price(MenuWithExtras(1, new CartOptionChoice(frites.Id, 2), new CartOptionChoice(sauce.Id))).Issues,
+            i => i.Message == "Menu Classic : Frites ne se prend qu'une fois.");
+        Assert.False(Price(MenuWithExtras(1, new CartOptionChoice(_c.ChoiceOf(_c.TailleGroup, "33 cm").Id))).IsValid);
+
+        _c.SupplementsGroup.MaxPerChoice = 2;
+        Assert.Contains(Price(MenuWithExtras(1, new CartOptionChoice(frites.Id, 2), new CartOptionChoice(sauce.Id))).Issues,
+            i => i.Message == "Menu Classic : au plus 2 « Suppléments ».");
+
+        _c.Blanche.IsAvailable = false;
+        Assert.Contains(Price(MenuWithExtras(1, new CartOptionChoice(sauce.Id))).Issues,
+            i => i.Message == "Menu Classic : Sauce blanche est en rupture.");
+    }
+
+    [Fact]
+    public void Menu_modification_d_ingredient_sur_la_ligne_du_menu_refusee() =>
+        Assert.False(Price(MenuWithExtras(1) with { Modifications = [new(ModificationType.Remove, _c.Tomate.Id)] }).IsValid);
+
     [Theory]
     [InlineData(0)]
     [InlineData(21)]

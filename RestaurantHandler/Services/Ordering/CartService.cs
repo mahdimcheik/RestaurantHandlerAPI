@@ -30,6 +30,9 @@ public class CartService(MainContext db)
             .Where(m => menuIds.Contains(m.Id))
             .Include(m => m.Slots.Where(s => s.ArchivedAt == null))
             .ThenInclude(s => s.Options)
+            .Include(m => m.OptionGroups).ThenInclude(l => l.OptionGroup)
+            .ThenInclude(g => g!.Choices.Where(c => c.ArchivedAt == null)).ThenInclude(c => c.Ingredient)
+            .AsSplitQuery()
             .ToDictionaryAsync(m => m.Id);
 
         var substituteIds = cartLines

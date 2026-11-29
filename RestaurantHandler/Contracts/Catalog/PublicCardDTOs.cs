@@ -108,6 +108,9 @@ public class PublicMenu
     [Required] public int PriceCents { get; set; }
     [Required] public bool IsAvailable { get; set; }
     [Required] public List<PublicMenuSlot> Slots { get; set; } = [];
+
+    /// <summary>Suppléments et options du menu entier, choisis après les emplacements.</summary>
+    [Required] public List<PublicOptionGroup> OptionGroups { get; set; } = [];
 }
 
 public class PublicMenuSlot

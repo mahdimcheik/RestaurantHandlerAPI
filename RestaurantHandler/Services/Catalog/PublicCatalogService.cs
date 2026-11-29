@@ -53,6 +53,9 @@ public class PublicCatalogService(MainContext db, HybridCache cache, CatalogImag
             .Where(m => m.ArchivedAt == null && m.IsActive)
             .Include(m => m.Slots.Where(s => s.ArchivedAt == null).OrderBy(s => s.Position))
             .ThenInclude(s => s.Options)
+            .Include(m => m.OptionGroups).ThenInclude(l => l.OptionGroup)
+            .ThenInclude(g => g!.Choices.Where(c => c.ArchivedAt == null)).ThenInclude(c => c.Ingredient)
+            .AsSplitQuery()
             .OrderBy(m => m.Position).ThenBy(m => m.Name)
             .ToListAsync(ct);
 
@@ -110,31 +113,32 @@ public class PublicCatalogService(MainContext db, HybridCache cache, CatalogImag
                     ImageUrl = images.Url(pi.Ingredient!.ImageUrl),
                 })
                 .ToList(),
-            OptionGroups = AvailabilityPolicy.ActiveOptionGroups(p)
-                .Select(o => new PublicOptionGroup
+            OptionGroups = AvailabilityPolicy.ActiveOptionGroups(p).Select(ToPublic).ToList(),
+        };
+    }
+
+    private PublicOptionGroup ToPublic(OfferedOptionGroup o) =>
+        new()
+        {
+            Id = o.Group.Id,
+            Label = o.Group.Label,
+            ImageUrl = images.Url(o.Group.ImageUrl),
+            MinChoices = o.MinChoices,
+            MaxChoices = o.MaxChoices,
+            MaxPerChoice = o.Group.MaxPerChoice,
+            Choices = o.Group.Choices
+                .Where(c => c.ArchivedAt is null)
+                .OrderBy(c => c.Position).ThenBy(c => c.Name)
+                .Select(c => new PublicOptionChoice
                 {
-                    Id = o.Group.Id,
-                    Label = o.Group.Label,
-                    ImageUrl = images.Url(o.Group.ImageUrl),
-                    MinChoices = o.MinChoices,
-                    MaxChoices = o.MaxChoices,
-                    MaxPerChoice = o.Group.MaxPerChoice,
-                    Choices = o.Group.Choices
-                        .Where(c => c.ArchivedAt is null)
-                        .OrderBy(c => c.Position).ThenBy(c => c.Name)
-                        .Select(c => new PublicOptionChoice
-                        {
-                            Id = c.Id,
-                            Name = c.Name,
-                            ImageUrl = images.Url(c.ImageUrl ?? c.Ingredient?.ImageUrl),
-                            ExtraPriceCents = c.ExtraPriceCents,
-                            IsAvailable = AvailabilityPolicy.IsOptionChoiceOffered(c),
-                        })
-                        .ToList(),
+                    Id = c.Id,
+                    Name = c.Name,
+                    ImageUrl = images.Url(c.ImageUrl ?? c.Ingredient?.ImageUrl),
+                    ExtraPriceCents = c.ExtraPriceCents,
+                    IsAvailable = AvailabilityPolicy.IsOptionChoiceOffered(c),
                 })
                 .ToList(),
         };
-    }
 
     private PublicMenu ToPublic(Menu m) =>
         new()
@@ -166,5 +170,6 @@ public class PublicCatalogService(MainContext db, HybridCache cache, CatalogImag
                         .ToList(),
                 })
                 .ToList(),
+            OptionGroups = AvailabilityPolicy.ActiveOptionGroups(m).Select(ToPublic).ToList(),
         };
 }

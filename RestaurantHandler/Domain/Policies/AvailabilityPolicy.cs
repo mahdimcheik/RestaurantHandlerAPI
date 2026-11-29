@@ -19,6 +19,14 @@ public sealed record OfferedOptionGroup(OptionGroup Group, int MinChoices, int M
             : new(group, group.MinChoices, group.MaxChoices);
     }
 
+    public static OfferedOptionGroup From(MenuOptionGroup link)
+    {
+        var group = link.OptionGroup!;
+        return link is { MinChoices: { } min, MaxChoices: { } max }
+            ? new(group, min, max)
+            : new(group, group.MinChoices, group.MaxChoices);
+    }
+
     /// <summary>Unités qu'on peut encore choisir : choix proposés × fois max par choix.</summary>
     public int OfferedUnits => Group.Choices.Count(AvailabilityPolicy.IsOptionChoiceOffered) * Group.MaxPerChoice;
 }
@@ -68,6 +76,13 @@ public static class AvailabilityPolicy
             .OrderBy(l => l.Position)
             .Select(OfferedOptionGroup.From);
 
+    /// <summary>Groupes non archivés proposés sur le menu entier, dans son ordre d'affichage.</summary>
+    public static IEnumerable<OfferedOptionGroup> ActiveOptionGroups(Menu menu) =>
+        menu.OptionGroups
+            .Where(l => l.OptionGroup is { ArchivedAt: null })
+            .OrderBy(l => l.Position)
+            .Select(OfferedOptionGroup.From);
+
     /// <summary>Non archivé et, s'il est lié à un ingrédient, celui-ci est disponible.</summary>
     public static bool IsOptionChoiceOffered(OptionChoice choice) =>
         choice.ArchivedAt is null && (choice.IngredientId is null || IsIngredientAvailable(choice.Ingredient));
@@ -77,10 +92,14 @@ public static class AvailabilityPolicy
     public static bool IsOptionOrderable(MenuSlotOption option) =>
         option.Product is not null && ForProduct(option.Product).IsOrderable;
 
-    /// <summary>Commandable si listé et si chaque emplacement à minimum > 0 garde au moins une option commandable.</summary>
+    /// <summary>
+    /// Commandable si listé, si chaque emplacement à minimum > 0 garde au moins une option
+    /// commandable et si chaque groupe d'options du menu peut encore atteindre son minimum.
+    /// </summary>
     public static bool IsMenuOrderable(Menu menu) =>
         IsMenuListed(menu)
         && menu.Slots
             .Where(s => s.ArchivedAt is null && s.MinChoices > 0)
-            .All(s => s.Options.Any(IsOptionOrderable));
+            .All(s => s.Options.Any(IsOptionOrderable))
+        && ActiveOptionGroups(menu).All(g => g.OfferedUnits >= g.MinChoices);
 }

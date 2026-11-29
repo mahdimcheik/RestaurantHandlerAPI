@@ -100,6 +100,51 @@ public class MenuService(MainContext db, CatalogImageService images, CatalogChan
         return await GetAsync(id);
     }
 
+    /// <summary>Remplace les groupes d'options du menu entier, dans l'ordre donné (suppléments).</summary>
+    public async Task<MenuDetails> UpdateOptionGroupsAsync(Guid id, OptionGroupsUpdate dto)
+    {
+        var menu = await db.Menus.Include(m => m.OptionGroups)
+            .FirstOrDefaultAsync(m => m.Id == id && m.ArchivedAt == null)
+            ?? throw new ResourceNotFoundException("Menu introuvable.");
+
+        var wanted = dto.OptionGroups.Select(g => g.OptionGroupId).ToList();
+        var groups = await db.OptionGroups
+            .Where(g => wanted.Contains(g.Id) && g.ArchivedAt == null)
+            .Select(g => new { g.Id, g.Label, Capacity = g.Choices.Count(c => c.ArchivedAt == null) * g.MaxPerChoice })
+            .ToDictionaryAsync(g => g.Id);
+        if (groups.Count != wanted.Count)
+            throw new BusinessRuleException("Un groupe d'options est introuvable ou archivé.");
+        foreach (var write in dto.OptionGroups.Where(g => g.Rules is not null))
+        {
+            var group = groups[write.OptionGroupId];
+            if (write.Rules!.MinChoices > group.Capacity)
+                throw new BusinessRuleException($"« {group.Label} » propose moins de choix que le minimum.");
+        }
+
+        var links = menu.OptionGroups.ToDictionary(l => l.OptionGroupId);
+        foreach (var removed in links.Values.Where(l => !wanted.Contains(l.OptionGroupId)))
+            db.MenuOptionGroups.Remove(removed);
+        for (var position = 0; position < dto.OptionGroups.Count; position++)
+        {
+            var write = dto.OptionGroups[position];
+            if (!links.TryGetValue(write.OptionGroupId, out var link))
+            {
+                link = new MenuOptionGroup { MenuId = id, OptionGroupId = write.OptionGroupId };
+                menu.OptionGroups.Add(link);
+            }
+
+            link.Position = position;
+            link.MinChoices = write.Rules?.MinChoices;
+            link.MaxChoices = write.Rules?.MaxChoices;
+        }
+
+        menu.UpdatedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync();
+        await changes.CatalogChangedAsync();
+
+        return await GetAsync(id);
+    }
+
     // ---------- Emplacements ----------
 
     public async Task<MenuDetails> AddSlotAsync(Guid menuId, MenuSlotWrite dto)
@@ -201,6 +246,8 @@ public class MenuService(MainContext db, CatalogImageService images, CatalogChan
         query
             .Include(m => m.Slots.Where(s => s.ArchivedAt == null).OrderBy(s => s.Position))
             .ThenInclude(s => s.Options).ThenInclude(o => o.Product)
+            .Include(m => m.OptionGroups).ThenInclude(l => l.OptionGroup)
+            .ThenInclude(g => g!.Choices.Where(c => c.ArchivedAt == null)).ThenInclude(c => c.Ingredient)
             .AsSplitQuery();
 
     private async Task<Menu> FindAsync(Guid id) =>
@@ -251,5 +298,15 @@ public class MenuService(MainContext db, CatalogImageService images, CatalogChan
                         .ToList(),
                 })
                 .ToList(),
+            OptionGroups = m.OptionGroups
+                .Where(l => l.OptionGroup is { ArchivedAt: null })
+                .OrderBy(l => l.Position)
+                .Select((l, position) => OptionGroupService.ToDetails(l.OptionGroup!, images, position, productRules: RulesOf(l)))
+                .ToList(),
         };
+
+    private static OptionGroupRules? RulesOf(MenuOptionGroup link) =>
+        link is { MinChoices: { } min, MaxChoices: { } max }
+            ? new OptionGroupRules { MinChoices = min, MaxChoices = max }
+            : null;
 }

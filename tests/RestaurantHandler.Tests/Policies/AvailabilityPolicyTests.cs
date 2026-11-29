@@ -107,6 +107,19 @@ public class AvailabilityPolicyTests
     }
 
     [Fact]
+    public void Menu_indisponible_si_un_groupe_du_menu_ne_peut_plus_atteindre_son_minimum()
+    {
+        var group = new OptionGroup { Id = Guid.NewGuid(), Label = "Sauce", MinChoices = 1, MaxChoices = 1 };
+        group.Choices.Add(new OptionChoice { Id = Guid.NewGuid(), Name = "Blanche", IngredientId = _tomate.Id, Ingredient = _tomate });
+        var menu = MenuWith(Burger(), Drink(), minBoisson: 0);
+        menu.OptionGroups.Add(new MenuOptionGroup { OptionGroupId = group.Id, OptionGroup = group });
+
+        Assert.True(AvailabilityPolicy.IsMenuOrderable(menu));
+        _tomate.IsAvailable = false;
+        Assert.False(AvailabilityPolicy.IsMenuOrderable(menu));
+    }
+
+    [Fact]
     public void Menu_commandable_si_une_option_reste_disponible()
     {
         var menu = MenuWith(Burger(), Drink());

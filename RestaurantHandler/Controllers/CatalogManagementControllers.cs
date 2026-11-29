@@ -273,4 +273,9 @@ public class MenusController(MenuService menus) : ControllerBase
     [HttpPut("{id:guid}/slots/{slotId:guid}/options")]
     public async Task<ActionResult<Response<MenuDetails>>> SetSlotOptions(Guid id, Guid slotId, [FromBody] SlotOptionsUpdate dto) =>
         Success(await menus.SetSlotOptionsAsync(id, slotId, dto));
+
+    /// <summary>Remplace les groupes d'options du menu entier (suppléments), dans l'ordre donné.</summary>
+    [HttpPut("{id:guid}/option-groups")]
+    public async Task<ActionResult<Response<MenuDetails>>> UpdateOptionGroups(Guid id, [FromBody] OptionGroupsUpdate dto) =>
+        Success(await menus.UpdateOptionGroupsAsync(id, dto));
 }

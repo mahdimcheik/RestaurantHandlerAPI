@@ -135,6 +135,32 @@ public class ProductOptionGroupConfiguration : IEntityTypeConfiguration<ProductO
     }
 }
 
+public class MenuOptionGroupConfiguration : IEntityTypeConfiguration<MenuOptionGroup>
+{
+    public void Configure(EntityTypeBuilder<MenuOptionGroup> builder)
+    {
+        builder.HasKey(l => new { l.MenuId, l.OptionGroupId });
+        builder.HasIndex(l => new { l.MenuId, l.Position });
+        builder.ToTable(t => t.HasCheckConstraint(
+            "CK_MenuOptionGroups_Choices",
+            "(\"MinChoices\" IS NULL AND \"MaxChoices\" IS NULL) OR "
+                + "(\"MinChoices\" >= 0 AND \"MaxChoices\" >= 1 AND \"MinChoices\" <= \"MaxChoices\")"
+        ));
+        builder.HasIndex(l => l.OptionGroupId);
+
+        builder
+            .HasOne(l => l.Menu)
+            .WithMany(m => m.OptionGroups)
+            .HasForeignKey(l => l.MenuId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder
+            .HasOne(l => l.OptionGroup)
+            .WithMany(g => g.Menus)
+            .HasForeignKey(l => l.OptionGroupId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class MenuConfiguration : IEntityTypeConfiguration<Menu>
 {
     public void Configure(EntityTypeBuilder<Menu> builder)

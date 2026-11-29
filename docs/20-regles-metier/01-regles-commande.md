@@ -75,13 +75,19 @@ Algérienne »), de quantité et de prix unitaire égal à son surcoût, dans l'
   unitaire et leurs propres personnalisations.
 - TVA : en attendant la réponse à la question 3, la ligne menu et ses composants portent le
   **taux du menu**.
+- Un menu peut proposer des **groupes d'options sur le menu entier** (« Suppléments » : frites,
+  sauce en plus…), choisis après les emplacements, avec les mêmes règles qu'un produit (bornes du
+  groupe ou propres au menu, `MaxPerChoice`, choix disponible). Ils sont portés par la ligne menu
+  (modifications de type `Choice`) et facturés en plus du prix du menu (surcoût × quantité), au
+  taux du menu. Retirer ou remplacer un ingrédient reste propre à chaque produit choisi.
 
 ## R6 — Disponibilité
 
 Un produit est commandable si : actif, non archivé, catégorie active, non marqué
 indisponible, tous ses ingrédients **non retirables** disponibles et, pour chaque groupe
 d'options, `choix disponibles × MaxPerChoice ≥ MinChoices` (plus aucun pain → sandwich indisponible). Un menu est commandable si
-actif et si chaque emplacement à minimum > 0 a au moins une option commandable.
+actif, si chaque emplacement à minimum > 0 a au moins une option commandable et si chaque groupe
+d'options du menu peut encore atteindre son minimum.
 
 ## R7 — Ouverture et retrait
 

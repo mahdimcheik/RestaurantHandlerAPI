@@ -37,7 +37,7 @@ public sealed record PricedCart(IReadOnlyList<OrderItem> Items, int TotalCents, 
 /// Construit les lignes de commande à partir du panier et de la carte en vigueur : disponibilité
 /// (R6), personnalisations (R4), menus (R5), snapshots (R3) et prix (R2). La carte attendue est
 /// le graphe complet (composition, suppléments, groupes d'options, catégorie ; menus avec emplacements
-/// non archivés et options reliées à leurs produits), plus les ingrédients demandés en remplacement.
+/// non archivés, options reliées à leurs produits et groupes d'options du menu), plus les ingrédients demandés en remplacement.
 /// </summary>
 public static class CartPolicy
 {
@@ -104,8 +104,8 @@ public static class CartPolicy
         Action<string> report
     )
     {
-        if (line.Modifications.Count > 0 || line.OptionChoices is { Count: > 0 })
-            return Fail(report, "Un menu se personnalise produit par produit.");
+        if (line.Modifications.Count > 0)
+            return Fail(report, "Les ingrédients d'un menu se modifient produit par produit.");
         if (!catalog.Menus.TryGetValue(menuId, out var menu) || !AvailabilityPolicy.IsMenuListed(menu))
             return Fail(report, "Ce menu n'est plus proposé.");
 
@@ -166,7 +166,21 @@ public static class CartPolicy
             }
         }
 
-        return ok && line.Choices.All(c => slots.ContainsKey(c.SlotId)) ? item : null;
+        // Suppléments du menu entier, après les produits (R5).
+        var extras = OptionChoicePolicy.Build(menu, line.OptionChoices ?? [], report);
+        if (extras is null)
+            ok = false;
+        else
+        {
+            var position = 0;
+            foreach (var extra in extras)
+            {
+                extra.Position = position++;
+                item.Modifications.Add(extra);
+            }
+        }
+
+                return ok && line.Choices.All(c => slots.ContainsKey(c.SlotId)) ? item : null;
     }
 
     private static OrderItem? BuildProduct(

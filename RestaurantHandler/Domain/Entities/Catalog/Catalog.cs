@@ -151,6 +151,7 @@ public class OptionGroup : BaseModel
 
     public ICollection<OptionChoice> Choices { get; set; } = new List<OptionChoice>();
     public ICollection<ProductOptionGroup> Products { get; set; } = new List<ProductOptionGroup>();
+    public ICollection<MenuOptionGroup> Menus { get; set; } = new List<MenuOptionGroup>();
 }
 
 public class OptionChoice : BaseModel
@@ -214,6 +215,27 @@ public class Menu : BaseModel
     public bool IsActive { get; set; } = true;
 
     public ICollection<MenuSlot> Slots { get; set; } = new List<MenuSlot>();
+
+    /// <summary>Groupes proposés sur le menu entier (suppléments), choisis après les emplacements.</summary>
+    public ICollection<MenuOptionGroup> OptionGroups { get; set; } = new List<MenuOptionGroup>();
+}
+
+/// <summary>
+/// Groupe d'options proposé sur un menu entier (« Suppléments »), facturé en plus du prix du menu.
+/// Mêmes règles que <see cref="ProductOptionGroup"/> : bornes du groupe sauf redéfinition.
+/// </summary>
+public class MenuOptionGroup
+{
+    public Guid MenuId { get; set; }
+    public Menu? Menu { get; set; }
+
+    public Guid OptionGroupId { get; set; }
+    public OptionGroup? OptionGroup { get; set; }
+
+    public int Position { get; set; }
+
+    public int? MinChoices { get; set; }
+    public int? MaxChoices { get; set; }
 }
 
 /// <summary>Emplacement d'un menu (« Plat », « Boisson », « Dessert »).</summary>

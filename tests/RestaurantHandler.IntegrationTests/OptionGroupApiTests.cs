@@ -239,6 +239,77 @@ public class OptionGroupApiTests(ApiFixture api) : IAsyncLifetime
         Assert.DoesNotContain(list.EnumerateArray(), g => g.GetProperty("id").GetGuid() == kebab.PainGroup);
     }
 
+    /// <summary>Menu à un emplacement (le kebab), qui propose les groupes donnés sur le menu entier.</summary>
+    private static async Task<(Guid MenuId, Guid SlotId)> CreateMenuAsync(HttpClient manager, Guid productId, params Guid[] groupIds)
+    {
+        var menu = await OkDataAsync(await manager.PostAsJsonAsync("/manage/menus", new
+        {
+            name = $"Menu {Guid.NewGuid().ToString("N")[..6]}", priceCents = 1200, vatRate = 10, isActive = true,
+        }, ApiFixture.Json));
+        var menuId = menu.GetProperty("id").GetGuid();
+        var withSlot = await OkDataAsync(await manager.PostAsJsonAsync($"/manage/menus/{menuId}/slots",
+            new { label = "Plat", minChoices = 1, maxChoices = 1 }, ApiFixture.Json));
+        var slotId = withSlot.GetProperty("slots")[0].GetProperty("id").GetGuid();
+        await OkDataAsync(await manager.PutAsJsonAsync($"/manage/menus/{menuId}/slots/{slotId}/options",
+            new { options = new[] { new { productId, extraPriceCents = 0 } } }, ApiFixture.Json));
+        await OkDataAsync(await manager.PutAsJsonAsync($"/manage/menus/{menuId}/option-groups",
+            new { optionGroups = groupIds.Select(optionGroupId => new { optionGroupId }) }, ApiFixture.Json));
+        return (menuId, slotId);
+    }
+
+    [Fact]
+    public async Task Supplements_du_menu_entier_de_la_carte_a_la_commande()
+    {
+        var manager = await api.ManagerAsync();
+        var kebab = await CreateKebabAsync(manager);
+        var extras = await OkDataAsync(await manager.PostAsJsonAsync("/manage/option-groups", new
+        {
+            label = $"Suppléments {Guid.NewGuid().ToString("N")[..6]}", minChoices = 0, maxChoices = 2,
+            choices = new object[] { new { name = "Frites", extraPriceCents = 150 }, new { name = "Cookie", extraPriceCents = 200 } },
+        }, ApiFixture.Json));
+        var extrasId = extras.GetProperty("id").GetGuid();
+        var frites = extras.GetProperty("choices")[0].GetProperty("id").GetGuid();
+        var (menuId, slotId) = await CreateMenuAsync(manager, kebab.ProductId, extrasId);
+
+        var details = await OkDataAsync(await manager.GetAsync($"/manage/menus/{menuId}"));
+        Assert.Equal([extrasId], details.GetProperty("optionGroups").EnumerateArray().Select(g => g.GetProperty("id").GetGuid()));
+        var group = await OkDataAsync(await manager.GetAsync($"/manage/option-groups/{extrasId}"));
+        Assert.Equal(1, group.GetProperty("menuCount").GetInt32());
+
+        var (client, _) = await api.NewClientAsync();
+        var card = await OkDataAsync(await client.GetAsync("/menu"));
+        var publicMenu = card.GetProperty("menus").EnumerateArray().Single(m => m.GetProperty("id").GetGuid() == menuId);
+        Assert.Equal([extrasId], publicMenu.GetProperty("optionGroups").EnumerateArray().Select(g => g.GetProperty("id").GetGuid()));
+
+        var response = await client.PostAsJsonAsync("/orders", new
+        {
+            idempotencyKey = Guid.NewGuid().ToString("N"),
+            lines = new[]
+            {
+                new
+                {
+                    menuId, quantity = 1,
+                    choices = new[] { new { slotId, productId = kebab.ProductId, optionChoices = new[] { new { choiceId = kebab.Pita } } } },
+                    optionChoices = new[] { new { choiceId = frites } },
+                },
+            },
+            pickupMode = "Asap",
+        }, ApiFixture.Json);
+
+        var order = await OkDataAsync(response);
+        Assert.Equal(1350, order.GetProperty("totalCents").GetInt32());
+        var item = order.GetProperty("items")[0];
+        Assert.Equal([$"{extras.GetProperty("label").GetString()} : Frites"],
+            item.GetProperty("modifications").EnumerateArray().Select(m => m.GetProperty("label").GetString()));
+
+        var refused = await manager.DeleteAsync($"/manage/option-groups/{extrasId}");
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        await OkDataAsync(await manager.PutAsJsonAsync($"/manage/menus/{menuId}/option-groups",
+            new { optionGroups = Array.Empty<object>() }, ApiFixture.Json));
+        var archived = await manager.DeleteAsync($"/manage/option-groups/{extrasId}");
+        Assert.True(archived.IsSuccessStatusCode, await archived.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task Deux_groupes_ne_portent_pas_le_meme_libelle()
     {

@@ -8,6 +8,8 @@ namespace RestaurantHandler.Tests.Policies;
 /// remplacement), Cola, menu ; Kebab (pain 1 parmi 2, sauces 0 à 3 dont 2 offertes puis +0,50),
 /// Margherita (taille 29 cm ou 33 cm +3 €) ; Pizza 3 et Pizza 5 partageant « Ingrédients »
 /// (chacun au plus 2 fois, +1,50 au-delà des inclus) : 3 exactement, ou 5 à 6 dont 5 inclus.
+/// Le menu propose « Suppléments » sur le menu entier : 0 à 2 parmi Frites +1,50 et Sauce
+/// blanche +0,50 (liée à l'ingrédient Blanche).
 /// </summary>
 public class CatalogFixture
 {
@@ -40,6 +42,7 @@ public class CatalogFixture
     public readonly Menu Menu;
     public readonly MenuSlot PlatSlot;
     public readonly MenuSlot BoissonSlot;
+    public readonly OptionGroup SupplementsGroup;
 
     public CatalogFixture()
     {
@@ -79,6 +82,11 @@ public class CatalogFixture
         BoissonSlot.Options.Add(new MenuSlotOption { ProductId = GrandCola.Id, Product = GrandCola, ExtraPriceCents = 100 });
         Menu.Slots.Add(PlatSlot);
         Menu.Slots.Add(BoissonSlot);
+        SupplementsGroup = Group("Suppléments", 0, 2, Choice("Frites", 150), Choice("Sauce blanche", 50, Blanche));
+        Menu.OptionGroups.Add(new MenuOptionGroup
+        {
+            MenuId = Menu.Id, Menu = Menu, OptionGroupId = SupplementsGroup.Id, OptionGroup = SupplementsGroup, Position = 0,
+        });
     }
 
     public Dictionary<Guid, Product> Products =>

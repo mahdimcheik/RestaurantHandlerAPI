@@ -26,6 +26,7 @@ public class MainContext : IdentityDbContext<UserApp, RoleApp, Guid>
     public DbSet<OptionGroup> OptionGroups { get; set; }
     public DbSet<OptionChoice> OptionChoices { get; set; }
     public DbSet<ProductOptionGroup> ProductOptionGroups { get; set; } // groupes proposés par produit, ordonnés
+    public DbSet<MenuOptionGroup> MenuOptionGroups { get; set; } // groupes proposés sur un menu entier (suppléments)
     public DbSet<Menu> Menus { get; set; }
     public DbSet<MenuSlot> MenuSlots { get; set; }
     public DbSet<MenuSlotOption> MenuSlotOptions { get; set; }

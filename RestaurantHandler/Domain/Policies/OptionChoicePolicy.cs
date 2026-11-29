@@ -3,7 +3,7 @@ using RestaurantHandler.Models;
 namespace RestaurantHandler.Domain.Policies;
 
 /// <summary>
-/// Choix dans les groupes d'options d'un produit (R4, docs/20-regles-metier/01-regles-commande.md) :
+/// Choix dans les groupes d'options d'un produit ou d'un menu entier (R4, R5, docs/20-regles-metier/01-regles-commande.md) :
 /// chaque groupe actif reçoit entre son minimum et son maximum d'unités, chaque choix proposé au
 /// plus <see cref="OptionGroup.MaxPerChoice"/> fois (double jambon = 2 unités).
 /// Prix d'un groupe = Σ surcoût du choix × quantité.
@@ -18,9 +18,23 @@ public static class OptionChoicePolicy
         Product product,
         IReadOnlyCollection<CartOptionChoice> requested,
         Action<string> report
+    ) => Build(product.Name, AvailabilityPolicy.ActiveOptionGroups(product), requested, report);
+
+    /// <summary>Suppléments et options proposés sur le menu entier.</summary>
+    public static List<OrderItemModification>? Build(
+        Menu menu,
+        IReadOnlyCollection<CartOptionChoice> requested,
+        Action<string> report
+    ) => Build(menu.Name, AvailabilityPolicy.ActiveOptionGroups(menu), requested, report);
+
+    private static List<OrderItemModification>? Build(
+        string ownerName,
+        IEnumerable<OfferedOptionGroup> offeredGroups,
+        IReadOnlyCollection<CartOptionChoice> requested,
+        Action<string> report
     )
     {
-        var groups = AvailabilityPolicy.ActiveOptionGroups(product).ToList();
+        var groups = offeredGroups.ToList();
         var byId = groups
             .SelectMany(g => g.Group.Choices.Where(c => c.ArchivedAt is null))
             .ToDictionary(c => c.Id);
@@ -28,13 +42,13 @@ public static class OptionChoicePolicy
         var ok = true;
         if (requested.Select(c => c.ChoiceId).Distinct().Count() != requested.Count)
         {
-            report($"{product.Name} : un choix ne figure qu'une fois (utilisez la quantité).");
+            report($"{ownerName} : un choix ne figure qu'une fois (utilisez la quantité).");
             ok = false;
         }
 
         if (requested.Any(c => !byId.ContainsKey(c.ChoiceId)))
         {
-            report($"{product.Name} : ce choix n'est pas proposé.");
+            report($"{ownerName} : ce choix n'est pas proposé.");
             ok = false;
         }
 
@@ -54,8 +68,8 @@ public static class OptionChoicePolicy
             var invalid = chosen.Where(c => c.Quantity < 1 || c.Quantity > group.MaxPerChoice).ToList();
             foreach (var (choice, _) in invalid)
                 report(group.MaxPerChoice == 1
-                    ? $"{product.Name} : {choice.Name} ne se prend qu'une fois."
-                    : $"{product.Name} : {choice.Name} entre 1 et {group.MaxPerChoice} fois.");
+                    ? $"{ownerName} : {choice.Name} ne se prend qu'une fois."
+                    : $"{ownerName} : {choice.Name} entre 1 et {group.MaxPerChoice} fois.");
             if (invalid.Count > 0)
             {
                 ok = false;
@@ -65,7 +79,7 @@ public static class OptionChoicePolicy
             var units = chosen.Sum(c => c.Quantity);
             if (units < offered.MinChoices || units > offered.MaxChoices)
             {
-                report(BoundsMessage(product, offered));
+                report(BoundsMessage(ownerName, offered));
                 ok = false;
                 continue;
             }
@@ -74,7 +88,7 @@ public static class OptionChoicePolicy
             {
                 if (!AvailabilityPolicy.IsOptionChoiceOffered(choice))
                 {
-                    report($"{product.Name} : {choice.Name} est en rupture.");
+                    report($"{ownerName} : {choice.Name} est en rupture.");
                     ok = false;
                     continue;
                 }
@@ -97,11 +111,11 @@ public static class OptionChoicePolicy
             UnitPriceCents = unitPriceCents,
         };
 
-    private static string BoundsMessage(Product product, OfferedOptionGroup offered) =>
+    private static string BoundsMessage(string ownerName, OfferedOptionGroup offered) =>
         (offered.MinChoices, offered.MaxChoices) switch
         {
-            var (min, max) when min == max => $"{product.Name} : choisissez {min} « {offered.Group.Label} ».",
-            (0, var max) => $"{product.Name} : au plus {max} « {offered.Group.Label} ».",
-            var (min, max) => $"{product.Name} : entre {min} et {max} « {offered.Group.Label} ».",
+            var (min, max) when min == max => $"{ownerName} : choisissez {min} « {offered.Group.Label} ».",
+            (0, var max) => $"{ownerName} : au plus {max} « {offered.Group.Label} ».",
+            var (min, max) => $"{ownerName} : entre {min} et {max} « {offered.Group.Label} ».",
         };
 }

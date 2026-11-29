@@ -18,9 +18,13 @@ public class OptionGroupService(MainContext db, CatalogImageService images, Cata
             .Where(g => includeArchived || g.ArchivedAt == null)
             .OrderBy(g => g.ArchivedAt != null).ThenBy(g => g.Label)
             .ToListAsync();
-        var counts = await CountProductsAsync(groups.Select(g => g.Id).ToList());
+        var ids = groups.Select(g => g.Id).ToList();
+        var counts = await CountProductsAsync(ids);
+        var menuCounts = await CountMenusAsync(ids);
 
-        return groups.Select(g => ToDetails(g, images, productCount: counts.GetValueOrDefault(g.Id))).ToList();
+        return groups
+            .Select(g => ToDetails(g, images, productCount: counts.GetValueOrDefault(g.Id), menuCount: menuCounts.GetValueOrDefault(g.Id)))
+            .ToList();
     }
 
     public async Task<OptionGroupDetails> GetAsync(Guid id)
@@ -28,8 +32,9 @@ public class OptionGroupService(MainContext db, CatalogImageService images, Cata
         var group = await WithChoices(db.OptionGroups.AsNoTracking()).FirstOrDefaultAsync(g => g.Id == id)
             ?? throw new ResourceNotFoundException("Groupe d'options introuvable.");
         var counts = await CountProductsAsync([id]);
+        var menuCounts = await CountMenusAsync([id]);
 
-        return ToDetails(group, images, productCount: counts.GetValueOrDefault(id));
+        return ToDetails(group, images, productCount: counts.GetValueOrDefault(id), menuCount: menuCounts.GetValueOrDefault(id));
     }
 
     public async Task<OptionGroupDetails> CreateAsync(OptionGroupWrite dto)
@@ -62,7 +67,7 @@ public class OptionGroupService(MainContext db, CatalogImageService images, Cata
         return await GetAsync(id);
     }
 
-    /// <summary>Refusé tant qu'un produit non archivé le propose.</summary>
+    /// <summary>Refusé tant qu'un produit ou un menu non archivé le propose.</summary>
     public async Task ArchiveAsync(Guid id)
     {
         var group = await db.OptionGroups
@@ -79,6 +84,16 @@ public class OptionGroupService(MainContext db, CatalogImageService images, Cata
             throw new BusinessConflictException(
                 $"Groupe proposé sur {users.Count} produit(s) : {string.Join(", ", users.Take(5))}. "
                 + "Retirez-le de ces produits avant de l'archiver.");
+
+        var menus = await db.MenuOptionGroups
+            .Where(l => l.OptionGroupId == id && l.Menu!.ArchivedAt == null)
+            .OrderBy(l => l.Menu!.Name)
+            .Select(l => l.Menu!.Name)
+            .ToListAsync();
+        if (menus.Count > 0)
+            throw new BusinessConflictException(
+                $"Groupe proposé sur {menus.Count} menu(s) : {string.Join(", ", menus.Take(5))}. "
+                + "Retirez-le de ces menus avant de l'archiver.");
 
         var now = DateTimeOffset.UtcNow;
         group.ArchivedAt = now;
@@ -134,7 +149,8 @@ public class OptionGroupService(MainContext db, CatalogImageService images, Cata
         CatalogImageService images,
         int position = 0,
         int productCount = 0,
-        OptionGroupRules? productRules = null
+        OptionGroupRules? productRules = null,
+        int menuCount = 0
     ) =>
         new()
         {
@@ -148,6 +164,7 @@ public class OptionGroupService(MainContext db, CatalogImageService images, Cata
             ProductRules = productRules,
             IsArchived = g.ArchivedAt != null,
             ProductCount = productCount,
+            MenuCount = menuCount,
             Choices = g.Choices
                 .Where(c => c.ArchivedAt == null)
                 .OrderBy(c => c.Position)
@@ -182,13 +199,18 @@ public class OptionGroupService(MainContext db, CatalogImageService images, Cata
         group.MaxChoices = dto.MaxChoices;
         group.MaxPerChoice = dto.MaxPerChoice;
 
-        // Les produits qui redéfinissent le minimum doivent pouvoir encore l'atteindre.
+        // Les produits et menus qui redéfinissent le minimum doivent pouvoir encore l'atteindre.
         var capacity = dto.Choices.Count * dto.MaxPerChoice;
         var blocked = await db.ProductOptionGroups
             .Where(l => l.OptionGroupId == group.Id && l.MinChoices > capacity && l.Product!.ArchivedAt == null)
             .OrderBy(l => l.Product!.Name)
             .Select(l => l.Product!.Name)
             .ToListAsync();
+        blocked.AddRange(await db.MenuOptionGroups
+            .Where(l => l.OptionGroupId == group.Id && l.MinChoices > capacity && l.Menu!.ArchivedAt == null)
+            .OrderBy(l => l.Menu!.Name)
+            .Select(l => l.Menu!.Name)
+            .ToListAsync());
         if (blocked.Count > 0)
             throw new BusinessRuleException(
                 $"« {label} » propose moins de choix que le minimum demandé par : {string.Join(", ", blocked.Take(5))}.");
@@ -249,6 +271,14 @@ public class OptionGroupService(MainContext db, CatalogImageService images, Cata
     private Task<Dictionary<Guid, int>> CountProductsAsync(List<Guid> groupIds) =>
         db.ProductOptionGroups
             .Where(l => groupIds.Contains(l.OptionGroupId) && l.Product!.ArchivedAt == null)
+            .GroupBy(l => l.OptionGroupId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count);
+
+    /// <summary>Menus non archivés qui proposent chaque groupe.</summary>
+    private Task<Dictionary<Guid, int>> CountMenusAsync(List<Guid> groupIds) =>
+        db.MenuOptionGroups
+            .Where(l => groupIds.Contains(l.OptionGroupId) && l.Menu!.ArchivedAt == null)
             .GroupBy(l => l.OptionGroupId)
             .Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Key, g => g.Count);

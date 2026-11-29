@@ -187,11 +187,11 @@ public class OptionChoicePolicyTests
     }
 
     [Fact]
-    public void Choix_d_option_sur_la_ligne_menu_refuse()
+    public void Choix_d_un_groupe_de_produit_sur_la_ligne_menu_refuse()
     {
         var cart = Price(new CartLine(null, _c.Menu.Id, 1, [], [], [new CartOptionChoice(Pain("Pita").Id)]));
 
-        Assert.Contains(cart.Issues, i => i.Message == "Un menu se personnalise produit par produit.");
+        Assert.Contains(cart.Issues, i => i.Message == "Menu Classic : ce choix n'est pas proposé.");
     }
 
     [Fact]

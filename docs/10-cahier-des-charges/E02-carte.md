@@ -105,6 +105,10 @@ vendre des formules.
   de choix (`0 ≤ min ≤ max`).
 - Une option ne référence qu'un produit actif.
 - Le menu a son propre taux de TVA (cf. question ouverte sur la ventilation de TVA des menus).
+- Le menu peut proposer des groupes d'options partagés sur le menu entier (suppléments), dans
+  l'ordre voulu et avec des bornes propres (`PUT /manage/menus/{id}/option-groups`, même corps
+  que pour un produit) ; le client les choisit en dernière étape, facturés en plus du prix du
+  menu (R5).
 
 ### US-E02-7 — Prévisualiser la carte
 
@@ -164,8 +168,10 @@ back-office en cours (client, `/gestion/options`).
 - Le libellé d'un groupe est unique parmi les groupes non archivés.
 - Les choix d'un groupe sont remplacés en un seul appel, dans l'ordre d'affichage ; un choix
   retiré est archivé, jamais supprimé.
-- Un groupe proposé sur un produit non archivé ne peut pas être archivé ; l'archivage est
-  définitif.
+- Un groupe se propose aussi sur un menu entier (suppléments, US-E02-6), avec les mêmes bornes
+  propres ; le détail d'un groupe indique combien de produits et de menus le proposent.
+- Un groupe proposé sur un produit ou un menu non archivé ne peut pas être archivé ; l'archivage
+  est définitif.
 - Un groupe a un libellé, `0 ≤ min ≤ max`, au moins `min` unités possibles (choix × fois par choix) ;
   seul le surcoût propre de chaque choix est facturé, autant de fois qu'il est pris.
 - Un choix a un nom unique dans son groupe, un surcoût ≥ 0 (ex. +3 € pour la grande taille) et

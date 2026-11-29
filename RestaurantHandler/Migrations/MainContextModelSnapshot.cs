@@ -479,6 +479,35 @@ namespace RestaurantHandler.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RestaurantHandler.Models.MenuOptionGroup", b =>
+                {
+                    b.Property<Guid>("MenuId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OptionGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("MaxChoices")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MinChoices")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("MenuId", "OptionGroupId");
+
+                    b.HasIndex("OptionGroupId");
+
+                    b.HasIndex("MenuId", "Position");
+
+                    b.ToTable("MenuOptionGroups", t =>
+                        {
+                            t.HasCheckConstraint("CK_MenuOptionGroups_Choices", "(\"MinChoices\" IS NULL AND \"MaxChoices\" IS NULL) OR (\"MinChoices\" >= 0 AND \"MaxChoices\" >= 1 AND \"MinChoices\" <= \"MaxChoices\")");
+                        });
+                });
+
             modelBuilder.Entity("RestaurantHandler.Models.MenuSlot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1724,6 +1753,25 @@ namespace RestaurantHandler.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("RestaurantHandler.Models.MenuOptionGroup", b =>
+                {
+                    b.HasOne("RestaurantHandler.Models.Menu", "Menu")
+                        .WithMany("OptionGroups")
+                        .HasForeignKey("MenuId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RestaurantHandler.Models.OptionGroup", "OptionGroup")
+                        .WithMany("Menus")
+                        .HasForeignKey("OptionGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Menu");
+
+                    b.Navigation("OptionGroup");
+                });
+
             modelBuilder.Entity("RestaurantHandler.Models.MenuSlot", b =>
                 {
                     b.HasOne("RestaurantHandler.Models.Menu", "Menu")
@@ -1989,6 +2037,8 @@ namespace RestaurantHandler.Migrations
 
             modelBuilder.Entity("RestaurantHandler.Models.Menu", b =>
                 {
+                    b.Navigation("OptionGroups");
+
                     b.Navigation("Slots");
                 });
 
@@ -2000,6 +2050,8 @@ namespace RestaurantHandler.Migrations
             modelBuilder.Entity("RestaurantHandler.Models.OptionGroup", b =>
                 {
                     b.Navigation("Choices");
+
+                    b.Navigation("Menus");
 
                     b.Navigation("Products");
                 });

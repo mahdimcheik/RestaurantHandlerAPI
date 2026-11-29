@@ -67,7 +67,8 @@ jour), catégories (US-E02-2), produits avec photo (US-E02-3), ingrédients avec
 (US-E02-5 ; ingrédients cochés dans un dialogue avec recherche et création à la volée), groupes d'options partagés avec quantités par choix, bornes par produit et images
 (US-E02-9), archivage et affichage des archivés. Menus (US-E02-6) : liste, fiche (prix, TVA
 unique du menu, photo), emplacements avec bornes de choix et produits actifs proposés avec
-surcoût. Réordonnancement ▲▼ des catégories, des produits (par catégorie filtrée), des menus et
+surcoût, suppléments du menu entier (rubrique « Suppléments et options » : groupes partagés,
+bornes propres, même éditeur que la fiche produit `menu-admin/components/option-group-links`). Réordonnancement ▲▼ des catégories, des produits (par catégorie filtrée), des menus et
 des emplacements (liste complète envoyée, 409 → rechargement). Bascule de rupture d'un produit
 (liste et fiche).
 
@@ -339,7 +340,9 @@ Les puces ci-dessous sont l'historique d'avant ce changement.
   de base pour les doubler, surcoût global estimé, ADR-0015 ; même dialogue pour un produit
   choisi dans un menu ; prix par le devis ; pas de sélecteur de quantité sur les fiches produit et
   menu, une portion par ajout, petites commandes ; les groupes d'options se choisissent pas à pas
-  dans un second dialogue ouvert d'office à l'ouverture de la fiche ; compteur « − n + » à côté
+  dans un second dialogue ouvert d'office à l'ouverture de la fiche ; les suppléments d'un menu
+  se choisissent dans le même assistant, en dernière étape après « Ajouter au panier », et
+  s'affichent après les produits dans le panier ; compteur « − n + » à côté
   du prix sur chaque carte de commande : « + » ajoute d'office un produit sans options, sinon
   ouvre la fiche ; « − » retire une unité, ou ouvre le détail de la commande si l'article y est
   en plusieurs lignes différentes, `shared/ordering/options-wizard.ts` : un groupe par étape, Précédent /
