@@ -64,7 +64,7 @@ Compte d'un client.
 jour), catégories (US-E02-2), produits avec photo (US-E02-3), ingrédients avec prix, rupture,
 « proposé en remplacement » et photo (US-E02-4,
 [ADR-0012](../40-decisions/ADR-0012-remplacements-prix-ingredient.md)), composition retirable
-(US-E02-5), groupes d'options partagés avec quantités par choix, bornes par produit et images
+(US-E02-5 ; ingrédients cochés dans un dialogue avec recherche et création à la volée), groupes d'options partagés avec quantités par choix, bornes par produit et images
 (US-E02-9), archivage et affichage des archivés. Menus (US-E02-6) : liste, fiche (prix, TVA
 unique du menu, photo), emplacements avec bornes de choix et produits actifs proposés avec
 surcoût. Réordonnancement ▲▼ des catégories, des produits (par catégorie filtrée), des menus et
@@ -524,7 +524,14 @@ dans le `srcset` 1x/2x de `NgOptimizedImage` : vignettes du rail et du back-offi
 cartes en 320/640, fiches en 640/1200. Photos déjà envoyées inchangées (à renvoyer pour en
 profiter). Reste : poids des images de `/commander` mesuré dans le navigateur avant/après.
 
+**Avis « site en construction » (2026-11-29) :** bandeau provisoire `shared/ui/construction-banner`
+en haut des pages client (absent de `/auth`, `/gestion`, `/service`) : les commandes passées en
+ligne ne sont pas encore préparées ni livrées ; commander par téléphone ou sur place. Fermable,
+choix retenu sur l'appareil (`localStorage`, simple drapeau). Interrupteur `CONSTRUCTION_NOTICE`
+dans `src/environments/` : à passer à `false` au lancement.
+
 **Reste :**
+- Avant l'ouverture : `CONSTRUCTION_NOTICE: false`.
 - Acceptation par le Manager puis cuisine jusqu'à « Prête » vue côté client ; parcours 1 avec
   SumUp en sandbox (clés et URL publique de l'API pour la notification) ; menus (aucun en base
   de dev) ; rendu 360 px et axe sur toutes les pages client.
