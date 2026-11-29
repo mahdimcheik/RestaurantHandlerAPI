@@ -34,8 +34,12 @@ public class CartService(MainContext db)
 
         var substituteIds = cartLines
             .SelectMany(l => l.Modifications.Concat(l.Choices.SelectMany(c => c.Modifications)))
-            .Where(m => m.Type == ModificationType.Replace && m.SubstituteIngredientId is not null)
-            .Select(m => m.SubstituteIngredientId!.Value)
+            .SelectMany(m => m.Type switch
+            {
+                ModificationType.Replace when m.SubstituteIngredientId is { } id => [id],
+                ModificationType.Supplement => [m.IngredientId],
+                _ => Array.Empty<Guid>(),
+            })
             .ToHashSet();
         var replacements = await db.Ingredients
             .Where(i => substituteIds.Contains(i.Id))

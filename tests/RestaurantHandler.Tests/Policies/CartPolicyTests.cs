@@ -84,10 +84,14 @@ public class CartPolicyTests
     [InlineData("remplacement-inconnu")]
     [InlineData("remplacement-non-propose")]
     [InlineData("remplacement-archive")]
-    [InlineData("supplement-hors-groupe")]
+    [InlineData("ajout-non-propose")]
+    [InlineData("ajout-inconnu")]
+    [InlineData("ajout-en-double")]
+    [InlineData("ajout-en-rupture")]
     public void Personnalisation_invalide_R4_refusee(string cas)
     {
         _c.Cheddar.ArchivedAt = cas == "remplacement-archive" ? DateTimeOffset.UtcNow : null;
+        _c.Saumon.IsAvailable = cas != "ajout-en-rupture";
         CartModification[] mods = cas switch
         {
             "retrait-non-retirable" => [new(ModificationType.Remove, _c.Steak.Id)],
@@ -97,7 +101,10 @@ public class CartPolicyTests
             "remplacement-inconnu" => [new(ModificationType.Replace, _c.Tomate.Id, Guid.NewGuid())],
             "remplacement-non-propose" => [new(ModificationType.Replace, _c.Tomate.Id, _c.Pate.Id)],
             "remplacement-archive" => [new(ModificationType.Replace, _c.Tomate.Id, _c.Cheddar.Id)],
-            _ => [new(ModificationType.Supplement, _c.Cheddar.Id)],
+            "ajout-non-propose" => [new(ModificationType.Supplement, _c.Pate.Id)],
+            "ajout-inconnu" => [new(ModificationType.Supplement, Guid.NewGuid())],
+            "ajout-en-double" => [new(ModificationType.Supplement, _c.Cheddar.Id), new(ModificationType.Supplement, _c.Cheddar.Id)],
+            _ => [new(ModificationType.Supplement, _c.Saumon.Id)],
         };
 
         var cart = Price(Product(_c.Classic.Id, 1, mods));
@@ -105,6 +112,90 @@ public class CartPolicyTests
         Assert.False(cart.IsValid);
         Assert.Empty(cart.Items);
         Assert.Equal(0, cart.Issues.Single().LineIndex);
+    }
+
+    [Fact]
+    public void Ajout_d_un_ingredient_propose_facture_son_prix()
+    {
+        var cart = Price(Product(_c.Classic.Id, 2, new CartModification(ModificationType.Supplement, _c.Cheddar.Id)));
+
+        Assert.True(cart.IsValid);
+        // (950 + 80) × 2
+        Assert.Equal(2060, cart.TotalCents);
+        var mod = cart.Items[0].Modifications.Single();
+        Assert.Equal(ModificationType.Supplement, mod.Type);
+        Assert.Equal("+ Cheddar", mod.LabelSnapshot);
+    }
+
+    [Fact]
+    public void Un_ingredient_de_base_se_double_meme_s_il_n_est_pas_propose()
+    {
+        _c.Tomate.IsOfferedAsReplacement = false;
+
+        var cart = Price(Product(_c.Classic.Id, 1, new CartModification(ModificationType.Supplement, _c.Tomate.Id)));
+
+        Assert.True(cart.IsValid);
+        Assert.Equal(980, cart.TotalCents);
+        Assert.Equal("+ Tomate", cart.Items[0].Modifications.Single().LabelSnapshot);
+    }
+
+    [Fact]
+    public void Echange_au_surcout_global_des_ajouts_moins_les_retraits()
+    {
+        var cart = Price(Product(_c.Classic.Id, 1,
+            new CartModification(ModificationType.Remove, _c.Tomate.Id),
+            new CartModification(ModificationType.Supplement, _c.Cheddar.Id),
+            new CartModification(ModificationType.Supplement, _c.Salade.Id)));
+
+        // 950 + max(0, 80 + 30 − 30)
+        Assert.True(cart.IsValid);
+        Assert.Equal(1030, cart.TotalCents);
+        Assert.Equal([0, 50, 30], cart.Items[0].Modifications.Select(m => m.UnitPriceCents));
+    }
+
+    [Fact]
+    public void Echange_contre_moins_cher_ne_baisse_pas_le_prix()
+    {
+        _c.Tomate.PriceCents = 500;
+
+        var cart = Price(Product(_c.Classic.Id, 1,
+            new CartModification(ModificationType.Remove, _c.Tomate.Id),
+            new CartModification(ModificationType.Supplement, _c.Cheddar.Id)));
+
+        Assert.Equal(950, cart.TotalCents);
+    }
+
+    [Fact]
+    public void Un_retrait_impose_par_une_rupture_compte_dans_l_echange()
+    {
+        _c.Tomate.IsAvailable = false;
+
+        var cart = Price(Product(_c.Classic.Id, 1,
+            new CartModification(ModificationType.Remove, _c.Tomate.Id),
+            new CartModification(ModificationType.Supplement, _c.Salade.Id)));
+
+        Assert.True(cart.IsValid);
+        Assert.Equal(950, cart.TotalCents);
+    }
+
+    [Fact]
+    public void Un_remplacement_par_paire_ne_sert_pas_de_credit()
+    {
+        var cart = Price(Product(_c.Classic.Id, 1,
+            new CartModification(ModificationType.Replace, _c.Tomate.Id, _c.Salade.Id),
+            new CartModification(ModificationType.Supplement, _c.Cheddar.Id)));
+
+        Assert.Equal(1030, cart.TotalCents);
+    }
+
+    [Theory]
+    [InlineData(new[] { 300, 50 }, new[] { 200, 100 }, new[] { 0, 0 })]
+    [InlineData(new[] { 100 }, new[] { 200, 100 }, new[] { 100, 100 })]
+    [InlineData(new int[0], new[] { 80 }, new[] { 80 })]
+    [InlineData(new[] { 500 }, new int[0], new int[0])]
+    public void SwapPolicy_repartit_le_surcout_global(int[] retires, int[] ajoutes, int[] attendus)
+    {
+        Assert.Equal(attendus, SwapPolicy.Surcharges(retires, ajoutes));
     }
 
     [Fact]

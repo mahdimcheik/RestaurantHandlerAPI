@@ -42,12 +42,19 @@ historique, reçu, statistiques) utilise ces copies, jamais la carte courante.
 | Type | Autorisé si | Prix |
 |---|---|---|
 | Retrait | l'ingrédient est dans la composition **et** `IsRemovable` | 0 |
-| Remplacement | l'ingrédient est dans la composition **et** `IsRemovable` ; le remplaçant est un autre ingrédient non archivé, disponible et `IsOfferedAsReplacement` | `max(0, prix du remplaçant − prix du remplacé)` ([ADR-0012](../40-decisions/ADR-0012-remplacements-prix-ingredient.md)) |
-| Supplément | refusé : les suppléments sont des choix d'un groupe d'options facultatif | — |
+| Ajout (`Supplement`) | l'ingrédient est dans la composition (il est doublé), ou il est non archivé, disponible et `IsOfferedAsReplacement` ; une fois par ligne | part du surcoût global de l'échange (ci-dessous) |
+| Remplacement (`Replace`, ancien panier) | l'ingrédient est dans la composition **et** `IsRemovable` ; le remplaçant est un autre ingrédient non archivé, disponible et `IsOfferedAsReplacement` | `max(0, prix du remplaçant − prix du remplacé)` ([ADR-0012](../40-decisions/ADR-0012-remplacements-prix-ingredient.md)) |
 
 | Choix d'option | le choix appartient à un groupe actif du produit, n'est pas archivé, son ingrédient éventuel est disponible, quantité entre 1 et `MaxPerChoice` du groupe | surcoût du choix × quantité |
 
 Un même ingrédient ne peut pas être à la fois retiré et remplacé dans une ligne.
+
+**Échange d'ingrédients** ([ADR-0015](../40-decisions/ADR-0015-echange-ingredients-surcout-global.md)) :
+le client retire et ajoute librement. Le surcoût de la ligne vaut
+`max(0, Σ prix de référence des ajouts − Σ prix de référence des retraits)` et ne fait jamais
+baisser le prix. Un retrait imposé par une rupture compte dans les retraits ; une paire
+`Replace` n'y entre pas. Exemple : retirer jambon (3 €) et oignon (0,50 €), ajouter chèvre
+(2 €) et poivron (1 €) donne 0 €.
 
 Pour chaque groupe d'options actif du produit : `MinChoices ≤ unités ≤ MaxChoices`, où les
 unités sont la somme des quantités (« double jambon + œuf » = 3 unités). Un choix figure une

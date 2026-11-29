@@ -15,13 +15,16 @@ je veux.
 
 **Critères d'acceptation**
 
-- Seuls les ingrédients retirables peuvent être retirés ou remplacés ; un remplacement se fait
-  par un ingrédient proposé en remplacement et disponible, au surcoût
-  `max(0, écart de prix de référence)` affiché avant l'ajout.
+- Sur la fiche, « Modifier les ingrédients » ouvre un dialogue à deux colonnes : à gauche la
+  composition, cochée (décocher retire un ingrédient retirable), à droite les ingrédients
+  proposés en remplacement et ceux de la composition (pour en doubler un), décochés. Le client
+  coche et décoche librement ; le surcoût `max(0, Σ ajouts − Σ retraits)` (prix de référence) est
+  affiché avant l'ajout ([ADR-0015](../40-decisions/ADR-0015-echange-ingredients-surcout-global.md)).
 - Un ingrédient retirable en rupture est retiré d'office (« Sans tomate (rupture) » sur la carte,
-  la fiche et le ticket), y compris dans un panier déjà rempli ; le client peut le remplacer
-  sur la fiche par un ingrédient proposé (R7). Le panier n'est jamais bloqué par cette rupture.
-- Les suppléments sont les choix d'un groupe d'options facultatif du produit.
+  la fiche et le ticket), y compris dans un panier déjà rempli ; le client peut ajouter
+  à la place un ingrédient proposé, et le retrait compte dans le surcoût de l'échange (R7). Le panier n'est jamais bloqué par cette rupture.
+- Les suppléments payants à prix propre sont les choix d'un groupe d'options facultatif du
+  produit ; les ajouts de l'échange sont au prix de référence de l'ingrédient.
 - Chaque groupe d'options (pain, sauces, taille) reçoit entre son minimum et son maximum de
   choix distincts et disponibles ([US-E02-9](E02-carte.md#us-e02-9--définir-les-groupes-doptions-et-les-proposer-sur-les-produits)).
 - Le prix de la ligne se met à jour à chaque choix (prix de base + surcoûts).

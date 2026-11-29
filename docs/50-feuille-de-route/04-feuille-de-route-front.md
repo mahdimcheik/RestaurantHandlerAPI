@@ -333,8 +333,11 @@ Les puces ci-dessous sont l'historique d'avant ce changement.
   `lineWithForcedRemovals` de `shared/ordering/customization.ts`, sans toucher au panier stocké,
   produit devenu indisponible signalé sur le ticket sans attendre le devis, « Prix
   indisponible » / « À corriger » quand le devis est refusé), fiche produit
-  `/commander/produit/:id` (retraits, remplacements au surcoût affiché sous un libellé visible
-  « Remplacer X par », prix par le devis ; pas de sélecteur de quantité sur les fiches produit et
+  `/commander/produit/:id` (rubrique « Composition » : résumé « Sans X, + Y » et bouton
+  « Modifier les ingrédients », qui ouvre un second dialogue `shared/ordering/ingredients-editor.ts`
+  à deux colonnes, composition cochée à gauche et ingrédients à ajouter à droite, y compris ceux
+  de base pour les doubler, surcoût global estimé, ADR-0015 ; même dialogue pour un produit
+  choisi dans un menu ; prix par le devis ; pas de sélecteur de quantité sur les fiches produit et
   menu, une portion par ajout, petites commandes ; les groupes d'options se choisissent pas à pas
   dans un second dialogue ouvert d'office à l'ouverture de la fiche ; compteur « − n + » à côté
   du prix sur chaque carte de commande : « + » ajoute d'office un produit sans options, sinon

@@ -194,6 +194,9 @@ public static class CartPolicy
 
         var ok = true;
         var touched = new HashSet<Guid>();
+        var added = new HashSet<Guid>();
+        var removedPrices = new List<int>();
+        var additions = new List<(OrderItemModification Modification, int PriceCents)>();
 
         foreach (var mod in modifications)
         {
@@ -216,6 +219,7 @@ public static class CartPolicy
                     if (component is null || !component.IsRemovable)
                         error = "cet ingrédient ne peut pas être retiré.";
                     else
+                    {
                         built = new OrderItemModification
                         {
                             Type = ModificationType.Remove,
@@ -224,6 +228,8 @@ public static class CartPolicy
                             Quantity = 1,
                             UnitPriceCents = 0,
                         };
+                        removedPrices.Add(component.Ingredient?.PriceCents ?? 0);
+                    }
                     break;
                 }
 
@@ -253,9 +259,35 @@ public static class CartPolicy
                     break;
                 }
 
-                case ModificationType.Supplement:
-                    error = "un supplément passe par les groupes d'options du produit.";
+                case ModificationType.Supplement when !added.Add(mod.IngredientId):
+                    error = "un ingrédient ne peut être ajouté qu'une fois.";
                     break;
+
+                case ModificationType.Supplement:
+                {
+                    // Ajout libre (R4) : un ingrédient de la composition (pour le doubler) ou un ingrédient proposé en remplacement.
+                    var extra = product.Ingredients.FirstOrDefault(pi => pi.IngredientId == mod.IngredientId)?.Ingredient;
+                    if (extra is null
+                        && catalog.Replacements.GetValueOrDefault(mod.IngredientId) is { IsOfferedAsReplacement: true } offered)
+                        extra = offered;
+                    if (extra is null)
+                        error = "cet ajout n'est pas proposé.";
+                    else if (!AvailabilityPolicy.IsIngredientAvailable(extra))
+                        error = $"{extra.Name} est en rupture.";
+                    else
+                    {
+                        built = new OrderItemModification
+                        {
+                            Type = ModificationType.Supplement,
+                            IngredientId = extra.Id,
+                            LabelSnapshot = $"+ {extra.Name}",
+                            Quantity = 1,
+                            UnitPriceCents = 0,
+                        };
+                        additions.Add((built, extra.PriceCents));
+                    }
+                    break;
+                }
             }
 
             if (error is not null)
@@ -276,6 +308,10 @@ public static class CartPolicy
             report($"{name} est en rupture : {product.Name} sera servi sans. Mettez à jour votre panier.");
             ok = false;
         }
+
+        var surcharges = SwapPolicy.Surcharges(removedPrices, additions.Select(a => a.PriceCents).ToList());
+        for (var i = 0; i < additions.Count; i++)
+            additions[i].Modification.UnitPriceCents = surcharges[i];
 
         var choices = OptionChoicePolicy.Build(product, optionChoices, report);
         if (choices is null)
@@ -300,14 +336,37 @@ internal sealed record CartCatalog(
 );
 
 /// <summary>
-/// Remplacement d'un ingrédient retirable (R4) : par n'importe quel ingrédient disponible et
-/// proposé en remplacement, au
-/// surcoût max(0, prix du remplaçant − prix du remplacé). Ne fait jamais baisser le prix.
+/// Remplacement d'un ingrédient retirable par paire (R4), conservé pour les paniers antérieurs à
+/// l'échange libre (<see cref="SwapPolicy"/>) : par n'importe quel ingrédient disponible et
+/// proposé en remplacement, au surcoût max(0, prix du remplaçant − prix du remplacé). Ne fait
+/// jamais baisser le prix.
 /// </summary>
 public static class ReplacementPolicy
 {
     public static int ExtraPriceCents(Ingredient? original, Ingredient substitute) =>
         Math.Max(0, substitute.PriceCents - (original?.PriceCents ?? 0));
+}
+
+/// <summary>
+/// Échange libre d'ingrédients (R4, ADR-0015) : retraits et ajouts d'une même ligne, au surcoût
+/// global max(0, Σ ajoutés − Σ retirés). Les retraits forment un crédit consommé par les ajouts
+/// dans l'ordre ; chaque ajout porte la part non couverte, si bien que la somme des ajouts vaut le
+/// surcoût global et que le prix ne baisse jamais.
+/// </summary>
+public static class SwapPolicy
+{
+    public static int[] Surcharges(IReadOnlyList<int> removedPrices, IReadOnlyList<int> addedPrices)
+    {
+        var credit = removedPrices.Sum();
+        var result = new int[addedPrices.Count];
+        for (var i = 0; i < addedPrices.Count; i++)
+        {
+            var covered = Math.Min(credit, addedPrices[i]);
+            result[i] = addedPrices[i] - covered;
+            credit -= covered;
+        }
+        return result;
+    }
 }
 
 /// <summary>Montants d'une ligne à partir des snapshots (R2) : seule source de calcul, à la validation comme à la relecture.</summary>

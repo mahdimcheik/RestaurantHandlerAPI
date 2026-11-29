@@ -1,6 +1,6 @@
 # ADR-0012 — Remplacements au prix de référence de l'ingrédient, suppléments en groupe d'options
 
-**Statut :** Accepté
+**Statut :** Accepté ; remplacement par paire remplacé par [ADR-0015](ADR-0015-echange-ingredients-surcout-global.md) (échange libre au surcoût global)
 **Date :** 2026-11-23
 
 ## Contexte

@@ -13,7 +13,7 @@ public class CartModificationDto
     /// <summary>Obligatoire pour un remplacement.</summary>
     public Guid? SubstituteIngredientId { get; set; }
 
-    /// <summary>Pour un supplément ; 1 sinon.</summary>
+    /// <summary>Ignorée : un ingrédient se retire, se remplace ou s'ajoute une seule fois.</summary>
     [Range(1, 20)] public int Quantity { get; set; } = 1;
 }
 
